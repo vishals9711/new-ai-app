@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Book, MessageSquare, LogOut, Menu, User } from "lucide-react";
+import { Book, MessageSquare, LogOut, Menu, User, Link2 } from "lucide-react";
 import Breadcrumb from "@/components/ui/breadcrumb";
 
 export default function DashboardLayout({
@@ -31,6 +31,7 @@ export default function DashboardLayout({
     { name: "Knowledge Base", href: "/dashboard/knowledge", icon: Book },
     { name: "Chat", href: "/dashboard/chat", icon: MessageSquare },
     { name: "API Keys", href: "/dashboard/api-keys", icon: User },
+    { name: "Connections", href: "/dashboard/settings/connections", icon: Link2 },
   ];
 
   return (

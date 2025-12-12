@@ -10,7 +10,26 @@ export class ApiError extends Error {
   }
 }
 
+// Get API base URL from environment variable
+// If not set, use relative URLs (empty string) so requests go through nginx
+// This works when frontend is served through nginx proxy
+const API_BASE_URL = 
+  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BACKEND_API_URL) 
+    ? process.env.NEXT_PUBLIC_BACKEND_API_URL 
+    : '';
+
+// Helper to build full URL
+const buildUrl = (url: string): string => {
+  // If URL is already absolute, use it as-is
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  // Otherwise, prepend base URL
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
 export async function fetchApi(fullUrl: string, options: FetchOptions = {}) {
+  const url = buildUrl(fullUrl);
   const { data, headers: customHeaders = {}, ...restOptions } = options;
 
   // Get token from localStorage
@@ -48,7 +67,7 @@ export async function fetchApi(fullUrl: string, options: FetchOptions = {}) {
   }
 
   try {
-    const response = await fetch(fullUrl, config);
+    const response = await fetch(url, config);
 
     if (response.status === 401) {
       if (typeof window !== 'undefined') {

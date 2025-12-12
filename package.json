@@ -1,0 +1,22 @@
+{
+  "name": "new-ai-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm dev:infra\" \"pnpm dev:backend\" \"pnpm dev:frontend\"",
+    "local": "docker compose -f docker-compose.dev.yml --profile infra --profile app up",
+    "dev:infra": "docker compose -f docker-compose.dev.yml --profile infra up",
+    "dev:app": "concurrently \"pnpm dev:backend\" \"pnpm dev:frontend\"",
+    "dev:backend": "cd backend && .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
+    "dev:frontend": "pnpm --prefix frontend dev",
+    "dev:stop": "docker compose -f docker-compose.dev.yml down",
+    "build": "pnpm --prefix frontend build",
+    "start": "pnpm --prefix frontend start",
+    "lint": "pnpm --prefix frontend lint",
+    "db:migrate": "cd backend && alembic upgrade head"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "dotenv": "^17.2.3"
+  }
+}

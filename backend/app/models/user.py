@@ -8,11 +8,12 @@ class User(Base, TimestampMixin):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(255), unique=True, index=True, nullable=False)
     username = Column(String(255), unique=True, index=True, nullable=False)
-    hashed_password = Column(String(255), nullable=False)
+    hashed_password = Column(String(255), nullable=True)  # Nullable for OAuth users
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)
 
     # Relationships
     knowledge_bases = relationship("KnowledgeBase", back_populates="user")
     chats = relationship("Chat", back_populates="user")
-    api_keys = relationship("APIKey", back_populates="user", cascade="all, delete-orphan") 
+    api_keys = relationship("APIKey", back_populates="user", cascade="all, delete-orphan")
+    connections = relationship("Connection", back_populates="user", cascade="all, delete-orphan") 

@@ -1,13 +1,15 @@
 services:
   nginx-dev:
     image: nginx:alpine
+    profiles:
+      - infra
     ports:
       - "80:80"
     volumes:
       - ./nginx.dev.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - frontend
-      - backend
+      # - frontend
+      # - backend
       - minio
     networks:
       - app_network
@@ -24,6 +26,8 @@ services:
         max-file: "3"
 
   backend:
+    profiles:
+      - app
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
@@ -36,15 +40,24 @@ services:
     environment:
       - DEBUG=1
       - PYTHONUNBUFFERED=1
+      - POSTGRES_SERVER=db
+      - NEO4J_URI=bolt://neo4j:7687
+      - MINIO_ENDPOINT=minio:9000
+      - CORS_ORIGINS=*
     volumes:
       - ./backend:/app
       - ./uploads:/app/uploads
     networks:
       - app_network
     depends_on:
-      - db
-      - chromadb
-      - minio
+      db:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+      minio:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
     restart: on-failure
     deploy:
       restart_policy:
@@ -58,6 +71,8 @@ services:
         max-file: "3"
 
   frontend:
+    profiles:
+      - app
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
@@ -65,7 +80,7 @@ services:
       - WATCHPACK_POLLING=true
       - CHOKIDAR_USEPOLLING=true
       - NODE_ENV=development
-      - NEXT_PUBLIC_API_URL=http://localhost/api
+      - NEXT_PUBLIC_BACKEND_API_URL=http://localhost:8000
     ports:
       - "3000:3000"
     volumes:
@@ -82,23 +97,54 @@ services:
         max-file: "3"
 
   db:
-    image: mysql:8.0
-    command: --default-authentication-plugin=mysql_native_password
+    image: pgvector/pgvector:pg15
+    profiles:
+      - infra
     environment:
-      - MYSQL_ROOT_PASSWORD=root
-      - MYSQL_DATABASE=ragwebui
-      - MYSQL_USER=ragwebui
-      - MYSQL_PASSWORD=ragwebui
+      - POSTGRES_USER=ragwebui
+      - POSTGRES_PASSWORD=ragwebui
+      - POSTGRES_DB=ragwebui
       - TZ=Asia/Shanghai
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ragwebui -d ragwebui"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:5-community
+    profiles:
+      - infra
+    ports:
+      - "7474:7474"  # HTTP Browser
+      - "7687:7687"  # Bolt
+    environment:
+      - NEO4J_AUTH=neo4j/password
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_dbms_memory_heap_max__size=2G
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "password", "RETURN 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   chromadb:
     image: chromadb/chroma:latest
+    profiles:
+      - infra
     ports:
       - "8001:8000"
     volumes:
@@ -108,6 +154,8 @@ services:
 
   minio:
     image: minio/minio:latest
+    profiles:
+      - infra
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -121,7 +169,9 @@ services:
       - app_network
 
 volumes:
-  mysql_data:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
   chroma_data:
   minio_data:
 

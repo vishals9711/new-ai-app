@@ -1,7 +1,6 @@
 from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from langchain_chroma import Chroma
 from app.services.vector_store import VectorStoreFactory
 
 from app import models

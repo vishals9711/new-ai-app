@@ -57,6 +57,10 @@ class DatabaseMigrator:
         if not heads:
             logger.warning("No migration heads found. Database might not be initialized.")
             return True, current_rev or "None", "head"
+        
+        if len(heads) > 1:
+            logger.warning(f"Multiple migration heads detected: {heads}. Using 'heads' for upgrade.")
+            return True, current_rev or "None", "heads"
 
         head_rev = heads[0]
         return current_rev != head_rev, current_rev or "None", head_rev
@@ -88,8 +92,8 @@ class DatabaseMigrator:
                 logger.info(f"Current revision: {current_rev}, upgrading to: {head_rev}")
                 self.alembic_cfg.set_main_option("sqlalchemy.url", self.db_url)
 
-                # 执行 alembic 升级
-                alembic_main(argv=["--raiseerr", "upgrade", "head"], config=self.alembic_cfg)
+                # 执行 alembic 升级 - use head_rev which may be "head", "heads", or a specific revision
+                alembic_main(argv=["--raiseerr", "upgrade", head_rev], config=self.alembic_cfg)
 
                 logger.info("Database migrations completed successfully")
             else:

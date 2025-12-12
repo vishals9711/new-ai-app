@@ -10,8 +10,17 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.models.base import Base
 from app.models.user import User
-from app.models.knowledge import KnowledgeBase, Document
+from app.models.knowledge import (
+    KnowledgeBase, 
+    Document, 
+    DocumentUpload, 
+    ProcessingTask, 
+    DocumentChunk,
+    Repository,
+)
 from app.models.chat import Chat, Message
+from app.models.api_key import APIKey
+from app.models.connection import Connection
 from app.core.config import settings
 
 # this is the Alembic Config object, which provides
@@ -86,4 +95,4 @@ def run_migrations_online() -> None:
 if context.is_offline_mode():
     run_migrations_offline()
 else:
-    run_migrations_online() 
+    run_migrations_online()
